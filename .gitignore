@@ -1,0 +1,25 @@
+# Claude Code context (internal, not part of the submission)
+CLAUDE_CODE_BRIEF.md
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+*.egg-info/
+
+# Env / secrets
+.env
+.env.*
+!.env.example
+
+# SQLite
+*.db
+*.sqlite3
+
+# Node (frontend tooling, if any)
+node_modules/
+
+# OS
+.DS_Store
+Thumbs.db
