@@ -34,6 +34,19 @@ def init_db() -> None:
         conn.execute(
             "CREATE INDEX IF NOT EXISTS idx_messages_user_id ON messages (user_id, id)"
         )
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS flow_state (
+                user_id TEXT PRIMARY KEY,
+                state TEXT NOT NULL,
+                title TEXT,
+                date TEXT,
+                time TEXT,
+                duration_minutes INTEGER,
+                updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+            )
+            """
+        )
         conn.commit()
     finally:
         conn.close()
