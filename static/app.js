@@ -6,6 +6,20 @@ const textInput = document.getElementById("text-input");
 
 const IDLE_STATUS = "Tap the mic and talk.";
 
+// Cross-session memory needs a stable per-browser identity with no login:
+// a UUID generated once and kept in localStorage. Sent with every /chat
+// call so the server can key history/flow-state by user.
+const USER_ID_KEY = "sarjy_user_id";
+function getUserId() {
+  let id = localStorage.getItem(USER_ID_KEY);
+  if (!id) {
+    id = crypto.randomUUID();
+    localStorage.setItem(USER_ID_KEY, id);
+  }
+  return id;
+}
+const userId = getUserId();
+
 const SpeechRecognitionImpl = window.SpeechRecognition || window.webkitSpeechRecognition;
 let recognition = null;
 let listening = false;
@@ -118,6 +132,25 @@ function speak(text) {
   window.speechSynthesis.speak(utterance);
 }
 
+// Replay prior turns on load so a page refresh visibly doesn't lose the
+// conversation - the same cross-session memory the server enforces via
+// history replay into the LLM context, made visible in the UI too.
+async function loadHistory() {
+  try {
+    const response = await fetch(`/history?user_id=${encodeURIComponent(userId)}`);
+    if (!response.ok) return;
+    const data = await response.json();
+    for (const msg of data.messages) {
+      if (msg.role === "user" || msg.role === "assistant") {
+        appendLine(msg.role, msg.content);
+      }
+    }
+  } catch (err) {
+    // History replay is a nice-to-have; a failure here shouldn't block
+    // using the app, so it's swallowed rather than surfaced.
+  }
+}
+
 async function sendMessage(text) {
   appendLine("user", text);
   statusEl.textContent = "Thinking...";
@@ -126,7 +159,7 @@ async function sendMessage(text) {
     const response = await fetch("/chat", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ message: text }),
+      body: JSON.stringify({ user_id: userId, message: text }),
     });
 
     if (!response.ok) {
@@ -144,3 +177,5 @@ async function sendMessage(text) {
     statusEl.textContent = IDLE_STATUS;
   }
 }
+
+loadHistory();
