@@ -105,6 +105,37 @@ header {
   box-shadow: 0 0 10px var(--accent);
 }
 
+.accent-select {
+  flex: none;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background-color: var(--bg);
+  color: var(--ink-2);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  transition: border-color 0.18s, color 0.18s;
+}
+
+.accent-select:hover {
+  border-color: var(--accent);
+  color: var(--ink);
+}
+
+/* The dropdown list itself is rendered by the OS, not this stylesheet's
+   normal cascade - Windows in particular defaults that popup to a white
+   background regardless of the select's own color, which left light text
+   unreadable until hovered. Set real colors here instead of relying on
+   inheritance. */
+.accent-select option {
+  color: var(--ink);
+  background-color: var(--bg);
+}
+
 .theme-toggle {
   flex: none;
   width: 30px;
