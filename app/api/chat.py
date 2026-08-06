@@ -1,13 +1,16 @@
 """The /chat and /history endpoints. Voice is handled entirely in the
 browser (Web Speech STT feeds /chat, Web Speech TTS reads the reply);
-this layer just does text in, text out, with per-user history replayed
-into context for cross-session memory.
+this layer does text in, text out, with per-user history replayed into
+context for cross-session memory, and every turn routed through the
+booking engine so slot-filling, corrections, and off-script recovery all
+happen transparently to the caller.
 """
 import logging
 
 from fastapi import APIRouter, Depends
 from starlette.concurrency import run_in_threadpool
 
+from app.booking.engine import handle_turn
 from app.config import settings
 from app.core.result import Err
 from app.db import conversation_store
@@ -20,8 +23,12 @@ logger = logging.getLogger(__name__)
 router = APIRouter()
 
 SYSTEM_PROMPT = (
-    "You are Sarjy, a friendly voice assistant. Keep replies short, "
-    "natural to speak aloud, and to the point."
+    "You are Sarjy, a friendly voice assistant that can also book meetings. "
+    "Keep replies short, natural to speak aloud, and to the point. "
+    "Your memory of this conversation is whatever appears above in the message "
+    "history - it may not include everything that was ever said. If asked about "
+    "something you don't see evidence of, say you're not sure or don't recall, "
+    "rather than confidently stating it was never mentioned."
 )
 
 FALLBACK_REPLY = "Sorry, I'm having trouble thinking right now. Could you try that again?"
@@ -37,18 +44,19 @@ async def chat(request: ChatRequest, llm: LLMClient = Depends(get_llm_client)) -
         conversation_store.get_recent_messages, request.user_id, settings.history_limit
     )
 
-    messages = [
-        {"role": "system", "content": SYSTEM_PROMPT},
-        *history,
-        {"role": "user", "content": request.message},
-    ]
-    result = await llm.complete(messages)
+    async def general_chat_reply(message: str) -> str:
+        messages = [
+            {"role": "system", "content": SYSTEM_PROMPT},
+            *history,
+            {"role": "user", "content": message},
+        ]
+        result = await llm.complete(messages)
+        if isinstance(result, Err):
+            logger.error("Chat request failed: %s", result.reason)
+            return FALLBACK_REPLY
+        return result.value
 
-    if isinstance(result, Err):
-        logger.error("Chat request failed: %s", result.reason)
-        reply = FALLBACK_REPLY
-    else:
-        reply = result.value
+    reply = await handle_turn(request.user_id, request.message, general_chat_reply)
 
     # Persist what actually happened, including a fallback reply - the
     # history should reflect the real conversation, not a cleaned-up

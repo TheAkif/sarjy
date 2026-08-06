@@ -3,3 +3,6 @@ uvicorn[standard]
 groq
 pydantic-settings
 python-dotenv
+google-api-python-client
+google-auth
+tzdata
