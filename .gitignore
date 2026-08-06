@@ -12,6 +12,7 @@ venv/
 .env
 .env.*
 !.env.example
+sarjy-504513-31ff38b22b35.json
 
 # SQLite
 *.db
