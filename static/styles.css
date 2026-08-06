@@ -1,92 +1,303 @@
+/* Fixed dark "voice console" theme, per the avatar handoff design brief -
+   deliberately not OS-adaptive (no light mode): this is the intended look
+   regardless of the viewer's system setting. */
 :root {
-  color-scheme: light dark;
-  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  --ice: #7fb2e8;
+  --ice-lo: #5688c4;
+  --ice-hi: #a3ccf5;
+  --bg: #0a0b0e;
+  --rule: #16181f;
+  --line: #262a33;
+  --ink: #f4f5f8;
+  --ink-2: #c7cbd4;
+  --muted: #8b8f98;
+  --muted-2: #6b6f78;
+  color-scheme: dark;
 }
 
+* {
+  box-sizing: border-box;
+}
+
+html,
 body {
   margin: 0;
-  min-height: 100vh;
+  height: 100%;
+  background: var(--bg);
+  font-family: "Archivo", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+::selection {
+  background: rgba(127, 178, 232, 0.28);
+}
+
+.app {
+  height: 100vh;
   display: flex;
-  justify-content: center;
-  padding: 2rem 1rem;
-  background: Canvas;
-  color: CanvasText;
+  flex-direction: column;
+  color: var(--ink);
+  /* Avatar theming - the <sarjy-avatar> component reads these custom
+     properties (see static/sarjy-avatar.js). Dark is its built-in default,
+     these just make it explicit and keep it in sync with the page tokens. */
+  --color-accent: var(--ice);
+  --body-top: var(--ice-hi);
+  --body-bot: var(--ice-lo);
+  --eye-pupil: #0c131c;
+}
+
+header {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px 40px;
+  border-bottom: 2px solid var(--rule);
+}
+
+.brand {
+  font-weight: 800;
+  font-size: 17px;
+  letter-spacing: 0.02em;
+  color: var(--ink);
+}
+
+.state {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  color: var(--ice);
+  text-transform: uppercase;
+}
+
+.state .dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--ice);
+  box-shadow: 0 0 10px var(--ice);
 }
 
 main {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 32px;
+  overflow: auto;
+}
+
+.console {
   width: 100%;
-  max-width: 32rem;
+  max-width: 760px;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
 }
 
-h1 {
-  margin-bottom: 0.25rem;
+.top {
+  display: flex;
+  align-items: center;
+  gap: 26px;
 }
 
-#status {
-  color: GrayText;
-  margin-top: 0;
+sarjy-avatar {
+  flex: none;
+  width: 132px;
+  height: 168px;
+  display: block;
 }
 
+.copy {
+  flex: 1;
+  min-width: 0;
+}
+
+.eyebrow {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: var(--ice);
+  text-transform: uppercase;
+  margin-bottom: 12px;
+}
+
+.you-said {
+  font-size: 14px;
+  color: var(--muted-2);
+  margin-bottom: 8px;
+  display: none;
+}
+
+.caption {
+  font-weight: 600;
+  font-size: 28px;
+  line-height: 1.22;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+
+.subline {
+  font-size: 15px;
+  color: var(--muted);
+  margin-top: 12px;
+  line-height: 1.5;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.chip {
+  background: transparent;
+  border: 1px solid var(--line);
+  color: var(--ink-2);
+  font-family: inherit;
+  font-weight: 600;
+  font-size: 13px;
+  padding: 10px 15px;
+  border-radius: 999px;
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 0.18s, color 0.18s, background 0.18s;
+}
+
+.chip:hover {
+  border-color: var(--ice);
+  color: var(--ink);
+  background: rgba(127, 178, 232, 0.08);
+}
+
+/* Full conversation transcript - kept alongside the new hero caption/subline
+   so cross-session memory stays visibly demoable, not just working under
+   the hood. Same content model as before (see app.js appendLine), restyled
+   for the dark console theme. */
 #log {
-  min-height: 12rem;
-  max-height: 24rem;
+  min-height: 8rem;
+  max-height: 16rem;
   overflow-y: auto;
-  border: 1px solid color-mix(in srgb, CanvasText 20%, transparent);
-  border-radius: 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: 10px;
   padding: 0.75rem 1rem;
-  margin-bottom: 1rem;
+  background: rgba(255, 255, 255, 0.02);
 }
 
 .line {
   margin: 0.4rem 0;
   line-height: 1.4;
+  font-size: 14px;
+  color: var(--ink-2);
 }
 
 .line.assistant {
   font-weight: 600;
+  color: var(--ink);
 }
 
-#controls {
+footer {
+  flex: none;
+  border-top: 2px solid var(--rule);
+  padding: 18px 40px;
+}
+
+.dock {
+  max-width: 760px;
+  margin: 0 auto;
   display: flex;
-  justify-content: center;
-  margin-bottom: 1rem;
+  align-items: center;
+  gap: 16px;
 }
 
-#mic-btn {
-  font-size: 1.1rem;
-  padding: 0.75rem 1.5rem;
-  border-radius: 999px;
+.mic {
+  flex: none;
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
   border: none;
+  background: linear-gradient(var(--ice-hi), var(--ice-lo));
+  color: var(--bg);
+  display: grid;
+  place-items: center;
   cursor: pointer;
-  background: #2563eb;
-  color: white;
+  box-shadow: 0 0 28px rgba(127, 178, 232, 0.45);
+  transition: background 0.2s ease, box-shadow 0.2s ease;
 }
 
-#mic-btn:disabled {
-  background: GrayText;
+/* Real listening feedback (SpeechRecognition lifecycle, see app.js) -
+   swaps the mic to the same red used everywhere else in the app for "live
+   input", replacing what used to be a text label change. */
+.mic.is-listening {
+  background: linear-gradient(#f87171, #dc2626);
+  box-shadow: 0 0 32px rgba(239, 68, 68, 0.55);
+}
+
+.mic:disabled {
+  background: var(--muted-2);
+  box-shadow: none;
   cursor: not-allowed;
 }
 
-#text-form {
-  display: flex;
-  gap: 0.5rem;
-}
-
-#text-input {
+.typewrap {
   flex: 1;
-  padding: 0.6rem 0.8rem;
-  border-radius: 0.5rem;
-  border: 1px solid color-mix(in srgb, CanvasText 30%, transparent);
-  font-size: 1rem;
-  background: Canvas;
-  color: CanvasText;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 2px;
 }
 
-#text-form button[type="submit"] {
-  padding: 0.6rem 1rem;
-  border-radius: 0.5rem;
+.typewrap input {
+  flex: 1;
+  background: transparent;
   border: none;
-  background: #1f2937;
-  color: white;
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 15px;
+  padding: 12px 2px;
+  outline: none;
+}
+
+.typewrap input::placeholder {
+  color: var(--muted-2);
+}
+
+.send {
+  background: transparent;
+  border: none;
+  color: var(--ice);
+  font-family: inherit;
+  font-weight: 800;
+  font-size: 13px;
+  letter-spacing: 0.06em;
   cursor: pointer;
+  transition: color 0.18s;
+}
+
+.send:hover {
+  color: var(--ice-hi);
+}
+
+:focus-visible {
+  outline: 2px solid var(--ice);
+  outline-offset: 2px;
+}
+
+@media (max-width: 640px) {
+  header,
+  footer {
+    padding-left: 22px;
+    padding-right: 22px;
+  }
+  .top {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 18px;
+  }
+  .caption {
+    font-size: 23px;
+  }
 }
