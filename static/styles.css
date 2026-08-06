@@ -1,10 +1,9 @@
-/* Fixed dark "voice console" theme, per the avatar handoff design brief -
-   deliberately not OS-adaptive (no light mode): this is the intended look
-   regardless of the viewer's system setting. */
+/* Theme: dark is the default (matches the avatar handoff's design brief -
+   it's tuned to read sober and premium on black) with an explicit toggle
+   to light, not OS-driven - see the #theme-toggle wiring in app.js, which
+   sets data-theme on <html> and remembers the choice in localStorage. */
 :root {
-  --ice: #7fb2e8;
-  --ice-lo: #5688c4;
-  --ice-hi: #a3ccf5;
+  color-scheme: dark;
   --bg: #0a0b0e;
   --rule: #16181f;
   --line: #262a33;
@@ -12,7 +11,27 @@
   --ink-2: #c7cbd4;
   --muted: #8b8f98;
   --muted-2: #6b6f78;
-  color-scheme: dark;
+  /* Accent: teal, used for the avatar body/halo, brand highlights, and
+     active/hover states throughout the page. */
+  --accent: #2dd4bf;
+  --accent-hi: #5eead4;
+  --accent-lo: #14b8a6;
+  --eye-pupil: #0c131c;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f5f6fb;
+  --rule: rgba(32, 36, 46, 0.14);
+  --line: rgba(32, 36, 46, 0.16);
+  --ink: #20242e;
+  --ink-2: #454a56;
+  --muted: #6b6f78;
+  --muted-2: #8b8f98;
+  --accent: #0d9488;
+  --accent-hi: #2dd4bf;
+  --accent-lo: #0f766e;
+  --eye-pupil: #20242e;
 }
 
 * {
@@ -37,12 +56,12 @@ body {
   flex-direction: column;
   color: var(--ink);
   /* Avatar theming - the <sarjy-avatar> component reads these custom
-     properties (see static/sarjy-avatar.js). Dark is its built-in default,
-     these just make it explicit and keep it in sync with the page tokens. */
-  --color-accent: var(--ice);
-  --body-top: var(--ice-hi);
-  --body-bot: var(--ice-lo);
-  --eye-pupil: #0c131c;
+     properties (see static/sarjy-avatar.js). Mapped to the page's own
+     tokens so the avatar follows the theme toggle; --eye-pupil isn't
+     redeclared here since it already cascades down from :root per theme. */
+  --color-accent: var(--accent);
+  --body-top: var(--accent-hi);
+  --body-bot: var(--accent-lo);
 }
 
 header {
@@ -61,6 +80,12 @@ header {
   color: var(--ink);
 }
 
+.header-right {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
 .state {
   display: flex;
   align-items: center;
@@ -68,7 +93,7 @@ header {
   font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.07em;
-  color: var(--ice);
+  color: var(--accent);
   text-transform: uppercase;
 }
 
@@ -76,8 +101,27 @@ header {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: var(--ice);
-  box-shadow: 0 0 10px var(--ice);
+  background: var(--accent);
+  box-shadow: 0 0 10px var(--accent);
+}
+
+.theme-toggle {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--ink-2);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: border-color 0.18s, color 0.18s;
+}
+
+.theme-toggle:hover {
+  border-color: var(--accent);
+  color: var(--accent);
 }
 
 main {
@@ -119,7 +163,7 @@ sarjy-avatar {
   font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.14em;
-  color: var(--ice);
+  color: var(--accent);
   text-transform: uppercase;
   margin-bottom: 12px;
 }
@@ -167,9 +211,9 @@ sarjy-avatar {
 }
 
 .chip:hover {
-  border-color: var(--ice);
+  border-color: var(--accent);
   color: var(--ink);
-  background: rgba(127, 178, 232, 0.08);
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
 }
 
 /* Full conversation transcript - kept alongside the new hero caption/subline
@@ -218,12 +262,12 @@ footer {
   height: 58px;
   border-radius: 50%;
   border: none;
-  background: linear-gradient(var(--ice-hi), var(--ice-lo));
+  background: linear-gradient(var(--accent-hi), var(--accent-lo));
   color: var(--bg);
   display: grid;
   place-items: center;
   cursor: pointer;
-  box-shadow: 0 0 28px rgba(127, 178, 232, 0.45);
+  box-shadow: 0 0 28px color-mix(in srgb, var(--accent) 45%, transparent);
   transition: background 0.2s ease, box-shadow 0.2s ease;
 }
 
@@ -268,7 +312,7 @@ footer {
 .send {
   background: transparent;
   border: none;
-  color: var(--ice);
+  color: var(--accent);
   font-family: inherit;
   font-weight: 800;
   font-size: 13px;
@@ -278,11 +322,11 @@ footer {
 }
 
 .send:hover {
-  color: var(--ice-hi);
+  color: var(--accent-hi);
 }
 
 :focus-visible {
-  outline: 2px solid var(--ice);
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 

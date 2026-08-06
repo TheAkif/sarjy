@@ -1,3 +1,38 @@
+// Theme toggle: dark is the default (see styles.css), persisted per browser
+// in localStorage - not OS-driven, so the intended look is what a fresh
+// visitor sees, but a manual choice sticks across visits.
+const THEME_KEY = "sarjy_theme";
+const themeToggleBtn = document.getElementById("theme-toggle");
+const SUN_ICON =
+  '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">' +
+  '<circle cx="12" cy="12" r="4"></circle><line x1="12" y1="2" x2="12" y2="4"></line><line x1="12" y1="20" x2="12" y2="22"></line>' +
+  '<line x1="4.2" y1="4.2" x2="5.6" y2="5.6"></line><line x1="18.4" y1="18.4" x2="19.8" y2="19.8"></line>' +
+  '<line x1="2" y1="12" x2="4" y2="12"></line><line x1="20" y1="12" x2="22" y2="12"></line>' +
+  '<line x1="4.2" y1="19.8" x2="5.6" y2="18.4"></line><line x1="18.4" y1="5.6" x2="19.8" y2="4.2"></line></svg>';
+const MOON_ICON =
+  '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" stroke="none">' +
+  '<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"></path></svg>';
+
+// Icon shown is the theme a click switches TO, not the current one.
+function applyTheme(theme) {
+  document.documentElement.setAttribute("data-theme", theme);
+  if (theme === "light") {
+    themeToggleBtn.innerHTML = MOON_ICON;
+    themeToggleBtn.setAttribute("aria-label", "Switch to dark theme");
+  } else {
+    themeToggleBtn.innerHTML = SUN_ICON;
+    themeToggleBtn.setAttribute("aria-label", "Switch to light theme");
+  }
+}
+
+applyTheme(localStorage.getItem(THEME_KEY) || "dark");
+
+themeToggleBtn.addEventListener("click", () => {
+  const next = document.documentElement.getAttribute("data-theme") === "light" ? "dark" : "light";
+  localStorage.setItem(THEME_KEY, next);
+  applyTheme(next);
+});
+
 const logEl = document.getElementById("log");
 const captionEl = document.getElementById("caption");
 const sublineEl = document.getElementById("subline");
