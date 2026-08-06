@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Sarjy</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <main>
+    <h1>Sarjy</h1>
+    <p id="status">Tap the mic and talk.</p>
+
+    <div id="log" aria-live="polite"></div>
+
+    <div id="controls">
+      <button id="mic-btn" type="button">Talk</button>
+    </div>
+
+    <form id="text-form">
+      <input id="text-input" type="text" placeholder="Or type here if the mic isn't working" autocomplete="off" />
+      <button type="submit">Send</button>
+    </form>
+  </main>
+
+  <script src="/app.js"></script>
+</body>
+</html>

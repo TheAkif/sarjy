@@ -4,7 +4,19 @@ Voice assistant for Sarj.ai: reliable, on-rails meeting booking over voice, with
 
 ## Status
 
-Day 1: planning complete, implementation starting. See [PRD.md](./PRD.md) for the full design: scope, architecture, the booking state machine, guardrails, and the day-by-day plan.
+Day 1: Layer 0 is up: FastAPI + browser Web Speech frontend, full voice round-trip through Groq working end-to-end. See [PRD.md](./PRD.md) for the full design: scope, architecture, the booking state machine, guardrails, and the day-by-day plan.
+
+## Getting started
+
+```bash
+python -m venv .venv
+.venv/Scripts/activate        # .venv/bin/activate on macOS/Linux
+pip install -r requirements.txt
+cp .env.example .env          # then fill in GROQ_API_KEY
+uvicorn app.main:app --reload
+```
+
+Open `http://127.0.0.1:8000` in Chrome, tap **Talk**, and speak. (Use `127.0.0.1`, not `localhost` — on machines running Docker Desktop or WSL2, `localhost:8000` can resolve to whatever those already have bound on `::1`/`::`, not this app.) If the mic isn't available (or you see a `network` error from Chrome's speech recognition, common on corporate/proxied networks), the text box underneath hits the same `/chat` endpoint.
 
 ## What it does
 
