@@ -12,7 +12,12 @@ class Settings(BaseSettings):
     # long conversation, which is a real bug (found via manual testing:
     # a 20-message window dropped a stated "favorite color" by turn 12).
     history_limit: int = 200
+    # Local dev: path to the downloaded JSON key file. Deployed: most
+    # hosts don't offer a place to put an actual file, so the full JSON
+    # content can go directly into GOOGLE_SERVICE_ACCOUNT_JSON instead -
+    # calendar.py prefers that if it's set.
     google_service_account_file: str = ""
+    google_service_account_json: str = ""
     google_calendar_id: str = ""
 
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")

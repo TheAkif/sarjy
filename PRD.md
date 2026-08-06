@@ -137,7 +137,6 @@ The riskiest unknown (the full voice round-trip through the browser and Groq) is
 - **Flow runs long:** tripwire cuts guardrails.
 - **Web Speech browser quirks:** keep a typed-input fallback so the demo never hard-blocks on the mic.
 - **Groq key delay:** provider-agnostic LLM wrapper; can swap to Gemini or SambaNova free tier.
-- **Free-tier cold starts:** warm it up before the presentation; keep the Loom as backup.
 
 ## 9. Communication
 
