@@ -4,24 +4,57 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Sarjy</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/styles.css" />
+  <script src="/sarjy-avatar.js"></script>
 </head>
 <body>
-  <main>
-    <h1>Sarjy</h1>
-    <p id="status">Tap the mic and talk.</p>
+  <div class="app">
+    <header>
+      <div class="brand">SARJY</div>
+      <div class="state" id="state-pill"><span class="dot"></span><span id="state-label">Ready</span></div>
+    </header>
 
-    <div id="log" aria-live="polite"></div>
+    <main>
+      <div class="console">
+        <div class="top">
+          <sarjy-avatar id="clip" state="idle"></sarjy-avatar>
+          <div class="copy">
+            <div class="eyebrow">Voice Assistant</div>
+            <div class="you-said" id="you-said"></div>
+            <div class="caption" id="caption">Hi, I'm Sarjy. What can I help you with?</div>
+            <div class="subline" id="subline">Tap the mic and talk, or pick a starting point below.</div>
+          </div>
+        </div>
 
-    <div id="controls">
-      <button id="mic-btn" type="button">Talk</button>
-    </div>
+        <div class="chips" id="chips">
+          <button class="chip" type="button">Book a meeting for tomorrow at 2pm</button>
+          <button class="chip" type="button">Schedule a 30-minute call next Monday</button>
+          <button class="chip" type="button">What can you help me with?</button>
+          <button class="chip" type="button">Cancel my booking</button>
+        </div>
 
-    <form id="text-form">
-      <input id="text-input" type="text" placeholder="Or type here if the mic isn't working" autocomplete="off" />
-      <button type="submit">Send</button>
-    </form>
-  </main>
+        <div id="log" aria-live="polite"></div>
+      </div>
+    </main>
+
+    <footer>
+      <form class="dock" id="text-form">
+        <button class="mic" id="mic-btn" type="button" aria-label="Talk">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"></path>
+            <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+            <line x1="12" y1="19" x2="12" y2="22"></line>
+          </svg>
+        </button>
+        <div class="typewrap">
+          <input id="text-input" placeholder="or type your message" autocomplete="off" />
+          <button class="send" type="submit">SEND</button>
+        </div>
+      </form>
+    </footer>
+  </div>
 
   <script src="/app.js"></script>
 </body>

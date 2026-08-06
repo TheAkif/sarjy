@@ -1,10 +1,83 @@
 const logEl = document.getElementById("log");
-const statusEl = document.getElementById("status");
+const captionEl = document.getElementById("caption");
+const sublineEl = document.getElementById("subline");
+const youSaidEl = document.getElementById("you-said");
+const stateLabelEl = document.getElementById("state-label");
 const micBtn = document.getElementById("mic-btn");
 const textForm = document.getElementById("text-form");
 const textInput = document.getElementById("text-input");
+const chipsEl = document.getElementById("chips");
+const clip = document.getElementById("clip");
 
-const IDLE_STATUS = "Tap the mic and talk.";
+const IDLE_SUBLINE = "Tap the mic and talk, or pick a starting point below.";
+
+// Avatar states: idle, listening, thinking, speaking - the <sarjy-avatar>
+// Web Component (static/sarjy-avatar.js) does its own rendering/animation;
+// this forwards the state and keeps the small text label (for anyone not
+// picking the state up from the avatar's motion alone) in sync with it.
+const STATE_LABELS = { idle: "Ready", listening: "Listening", thinking: "Thinking", speaking: "Speaking" };
+function setAvatarState(state) {
+  clip.setState(state);
+  stateLabelEl.textContent = STATE_LABELS[state] || "Ready";
+}
+
+// Real mic level for the avatar's listening animation, via a Web Audio
+// AnalyserNode on a getUserMedia stream - separate from SpeechRecognition's
+// own (opaque) mic capture, per the handoff README's integration hook
+// (clip.setMicLevel(v), v in 0..1, called every frame while listening).
+// Acquired fresh per listen session and torn down on end, so the mic-in-use
+// indicator doesn't stay lit while idle.
+let micAudioCtx = null;
+let micAnalyser = null;
+let micStream = null;
+let micDataArray = null;
+let micPumpActive = false;
+
+async function startMicLevelPump() {
+  try {
+    micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    micAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const source = micAudioCtx.createMediaStreamSource(micStream);
+    micAnalyser = micAudioCtx.createAnalyser();
+    micAnalyser.fftSize = 512;
+    micDataArray = new Uint8Array(micAnalyser.fftSize);
+    source.connect(micAnalyser);
+  } catch (err) {
+    // No mic-level analyser (denied, unsupported, etc.) - the avatar falls
+    // back to its own built-in simulated motion since setMicLevel is never
+    // called, so this isn't fatal to the demo.
+    console.warn("Mic level analyser unavailable, avatar will simulate:", err);
+    return;
+  }
+
+  micPumpActive = true;
+  const pump = () => {
+    if (!micPumpActive || !micAnalyser) return;
+    micAnalyser.getByteTimeDomainData(micDataArray);
+    let sumSquares = 0;
+    for (let i = 0; i < micDataArray.length; i++) {
+      const normalized = (micDataArray[i] - 128) / 128;
+      sumSquares += normalized * normalized;
+    }
+    const rms = Math.sqrt(sumSquares / micDataArray.length);
+    clip.setMicLevel(Math.min(1, rms * 4)); // raw mic RMS reads low; boost for visible motion
+    requestAnimationFrame(pump);
+  };
+  pump();
+}
+
+function stopMicLevelPump() {
+  micPumpActive = false;
+  if (micStream) {
+    micStream.getTracks().forEach((track) => track.stop());
+    micStream = null;
+  }
+  if (micAudioCtx) {
+    micAudioCtx.close();
+    micAudioCtx = null;
+  }
+  micAnalyser = null;
+}
 
 // Cross-session memory needs a stable per-browser identity with no login:
 // a UUID generated once and kept in localStorage. Sent with every /chat
@@ -46,7 +119,12 @@ if (SpeechRecognitionImpl) {
     listening = true;
     listenStartedAt = performance.now();
     lastErrorMessage = "";
-    micBtn.textContent = "Listening...";
+    micBtn.classList.add("is-listening");
+    micBtn.setAttribute("aria-label", "Stop listening");
+    youSaidEl.style.display = "none";
+    sublineEl.textContent = "Speak now - I'm picking up your voice.";
+    setAvatarState("listening");
+    startMicLevelPump();
     traceEvent("onstart", "recognition session began");
   };
 
@@ -84,19 +162,27 @@ if (SpeechRecognitionImpl) {
   recognition.onerror = (event) => {
     traceEvent("onerror", event.error);
     lastErrorMessage = `Mic error (${event.error}). Try typing instead.`;
-    statusEl.textContent = lastErrorMessage;
+    sublineEl.textContent = lastErrorMessage;
   };
 
   recognition.onend = () => {
     listening = false;
-    micBtn.textContent = "Talk";
+    micBtn.classList.remove("is-listening");
+    micBtn.setAttribute("aria-label", "Talk");
     traceEvent("onend", "recognition session ended");
-    statusEl.textContent = lastErrorMessage || IDLE_STATUS;
+    stopMicLevelPump();
+    // Only reset to idle if nothing else (sendMessage -> "thinking") has
+    // already claimed the avatar state - onresult fires sendMessage just
+    // before this, and that transition shouldn't get clobbered back.
+    if (clip.state === "listening") {
+      setAvatarState("idle");
+      sublineEl.textContent = lastErrorMessage || IDLE_SUBLINE;
+    }
   };
 } else {
   micBtn.disabled = true;
-  micBtn.textContent = "Mic not supported";
-  statusEl.textContent = "This browser doesn't support voice input. Type below instead.";
+  micBtn.setAttribute("aria-label", "Mic not supported");
+  sublineEl.textContent = "This browser doesn't support voice input. Type below instead.";
 }
 
 micBtn.addEventListener("click", () => {
@@ -104,7 +190,7 @@ micBtn.addEventListener("click", () => {
   try {
     recognition.start();
   } catch (err) {
-    statusEl.textContent = "Couldn't start the mic. Try typing instead.";
+    sublineEl.textContent = "Couldn't start the mic. Try typing instead.";
   }
 });
 
@@ -116,19 +202,51 @@ textForm.addEventListener("submit", (event) => {
   sendMessage(text);
 });
 
+// Suggested starting points - real phrases matching what Sarjy actually
+// does (booking + general chat), sent through the real /chat call like any
+// typed message. Not canned replies.
+chipsEl.addEventListener("click", (event) => {
+  const chip = event.target.closest(".chip");
+  if (!chip) return;
+  sendMessage(chip.textContent.trim());
+});
+
+// Appends to the full scrollable transcript (memory made visible - see
+// loadHistory below) and also updates the hero caption/you-said line, so a
+// page refresh naturally shows the latest real exchange instead of always
+// resetting to the canned greeting.
 function appendLine(role, text) {
   const line = document.createElement("p");
   line.className = `line ${role}`;
   line.textContent = `${role === "user" ? "You" : "Sarjy"}: ${text}`;
   logEl.appendChild(line);
   logEl.scrollTop = logEl.scrollHeight;
+
+  if (role === "user") {
+    youSaidEl.textContent = `You: ${text}`;
+    youSaidEl.style.display = "block";
+  } else if (role === "assistant") {
+    captionEl.textContent = text;
+  }
 }
 
 function speak(text) {
-  if (!("speechSynthesis" in window)) return;
+  if (!("speechSynthesis" in window)) {
+    setAvatarState("idle");
+    return;
+  }
   window.speechSynthesis.cancel();
   const utterance = new SpeechSynthesisUtterance(text);
   utterance.lang = "en-US";
+
+  utterance.onstart = () => setAvatarState("speaking");
+  // Fires roughly per word in supporting browsers - real TTS word timing,
+  // per the handoff README's integration hook. The avatar's own internal
+  // envelope/decay handles the rest of the motion.
+  utterance.onboundary = () => clip.onWordBoundary();
+  utterance.onend = () => setAvatarState("idle");
+  utterance.onerror = () => setAvatarState("idle");
+
   window.speechSynthesis.speak(utterance);
 }
 
@@ -153,7 +271,8 @@ async function loadHistory() {
 
 async function sendMessage(text) {
   appendLine("user", text);
-  statusEl.textContent = "Thinking...";
+  sublineEl.textContent = "Thinking...";
+  setAvatarState("thinking");
 
   try {
     const response = await fetch("/chat", {
@@ -174,7 +293,7 @@ async function sendMessage(text) {
     appendLine("assistant", fallback);
     speak(fallback);
   } finally {
-    statusEl.textContent = IDLE_STATUS;
+    sublineEl.textContent = IDLE_SUBLINE;
   }
 }
 
