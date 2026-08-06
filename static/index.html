@@ -4,6 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Sarjy</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/styles.css" />
@@ -13,7 +14,16 @@
   <div class="app">
     <header>
       <div class="brand">SARJY</div>
-      <div class="state" id="state-pill"><span class="dot"></span><span id="state-label">Ready</span></div>
+      <div class="header-right">
+        <div class="state" id="state-pill"><span class="dot"></span><span id="state-label">Ready</span></div>
+        <select class="accent-select" id="accent-select" aria-label="Accent color">
+          <option value="teal">Teal</option>
+          <option value="emerald">Emerald</option>
+          <option value="sky">Sky</option>
+          <option value="violet">Violet</option>
+        </select>
+        <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Switch to light theme"></button>
+      </div>
     </header>
 
     <main>

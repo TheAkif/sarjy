@@ -1,3 +1,106 @@
+// Grabbed early (rather than down with the rest of the DOM lookups) because
+// the theme/accent block below needs it to retint the avatar - see
+// retintAvatar().
+const clip = document.getElementById("clip");
+
+// Theme toggle: dark is the default (see styles.css), persisted per browser
+// in localStorage - not OS-driven, so the intended look is what a fresh
+// visitor sees, but a manual choice sticks across visits.
+const THEME_KEY = "sarjy_theme";
+const themeToggleBtn = document.getElementById("theme-toggle");
+const SUN_ICON =
+  '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">' +
+  '<circle cx="12" cy="12" r="4"></circle><line x1="12" y1="2" x2="12" y2="4"></line><line x1="12" y1="20" x2="12" y2="22"></line>' +
+  '<line x1="4.2" y1="4.2" x2="5.6" y2="5.6"></line><line x1="18.4" y1="18.4" x2="19.8" y2="19.8"></line>' +
+  '<line x1="2" y1="12" x2="4" y2="12"></line><line x1="20" y1="12" x2="22" y2="12"></line>' +
+  '<line x1="4.2" y1="19.8" x2="5.6" y2="18.4"></line><line x1="18.4" y1="5.6" x2="19.8" y2="4.2"></line></svg>';
+const MOON_ICON =
+  '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" stroke="none">' +
+  '<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"></path></svg>';
+
+// Accent picker: a handful of named colors, each with its own dark/light
+// pair so it stays readable (not neon, not muddy) in either theme. Applied
+// as inline custom properties on <html>, which beats the stylesheet's
+// :root[data-theme] defaults - so this is the single source of truth for
+// --accent/--accent-hi/--accent-lo once a choice has been made. Persisted
+// separately from theme, and re-applied whenever the theme changes (see
+// applyTheme below) since the two are chosen independently.
+const ACCENT_KEY = "sarjy_accent";
+const ACCENT_PALETTES = {
+  teal: { dark: ["#2dd4bf", "#5eead4", "#14b8a6"], light: ["#0d9488", "#2dd4bf", "#0f766e"] },
+  emerald: { dark: ["#34d399", "#6ee7b7", "#10b981"], light: ["#059669", "#34d399", "#047857"] },
+  sky: { dark: ["#7dd3fc", "#bae6fd", "#38bdf8"], light: ["#0284c7", "#38bdf8", "#0369a1"] },
+  violet: { dark: ["#c4b5fd", "#ddd6fe", "#a78bfa"], light: ["#7c3aed", "#a78bfa", "#6d28d9"] },
+};
+const accentSelect = document.getElementById("accent-select");
+let currentAccent = localStorage.getItem(ACCENT_KEY) || "teal";
+
+function applyAccent(name) {
+  const theme = document.documentElement.getAttribute("data-theme") === "light" ? "light" : "dark";
+  const palette = ACCENT_PALETTES[name] || ACCENT_PALETTES.teal;
+  const [accent, hi, lo] = palette[theme];
+  const root = document.documentElement.style;
+  root.setProperty("--accent", accent);
+  root.setProperty("--accent-hi", hi);
+  root.setProperty("--accent-lo", lo);
+  currentAccent = name;
+  accentSelect.value = name;
+  retintAvatar();
+}
+
+// The <sarjy-avatar> component (static/sarjy-avatar.js) only reads its
+// theme custom properties once, in its own connectedCallback() - it has no
+// built-in way to notice a live change afterward. Everything else on the
+// page (labels, buttons, borders) uses var(--accent) directly in CSS, which
+// the browser recomputes on its own; the avatar's colors are plain SVG
+// attributes set once, so they need to be re-pushed by hand on every theme
+// or accent change, mirroring exactly what the component itself does at
+// connect time.
+function retintAvatar() {
+  const cs = getComputedStyle(clip);
+  const read = (name, fallback) => cs.getPropertyValue(name).trim() || fallback;
+  const accent = read("--color-accent", "#2dd4bf");
+  const bodyTop = read("--body-top", accent);
+  const bodyBot = read("--body-bot", accent);
+  const halo = read("--halo", accent);
+  const pupil = read("--eye-pupil", "#0c131c");
+
+  const bodyTopStop = clip.querySelector(".bodyTop");
+  const bodyBotStop = clip.querySelector(".bodyBot");
+  const haloEl = clip.querySelector(".halo");
+  if (bodyTopStop) bodyTopStop.setAttribute("stop-color", bodyTop);
+  if (bodyBotStop) bodyBotStop.setAttribute("stop-color", bodyBot);
+  if (haloEl) haloEl.setAttribute("fill", halo);
+  clip.querySelectorAll(".pupL,.pupR").forEach((el) => el.setAttribute("fill", pupil));
+  clip.style.setProperty("--halo-glow", `color-mix(in srgb, ${accent} 42%, transparent)`);
+}
+
+// Icon shown is the theme a click switches TO, not the current one.
+function applyTheme(theme) {
+  document.documentElement.setAttribute("data-theme", theme);
+  if (theme === "light") {
+    themeToggleBtn.innerHTML = MOON_ICON;
+    themeToggleBtn.setAttribute("aria-label", "Switch to dark theme");
+  } else {
+    themeToggleBtn.innerHTML = SUN_ICON;
+    themeToggleBtn.setAttribute("aria-label", "Switch to light theme");
+  }
+  applyAccent(currentAccent); // re-resolve the current accent's colors for the new theme
+}
+
+applyTheme(localStorage.getItem(THEME_KEY) || "dark");
+
+themeToggleBtn.addEventListener("click", () => {
+  const next = document.documentElement.getAttribute("data-theme") === "light" ? "dark" : "light";
+  localStorage.setItem(THEME_KEY, next);
+  applyTheme(next);
+});
+
+accentSelect.addEventListener("change", () => {
+  localStorage.setItem(ACCENT_KEY, accentSelect.value);
+  applyAccent(accentSelect.value);
+});
+
 const logEl = document.getElementById("log");
 const captionEl = document.getElementById("caption");
 const sublineEl = document.getElementById("subline");
@@ -7,7 +110,6 @@ const micBtn = document.getElementById("mic-btn");
 const textForm = document.getElementById("text-form");
 const textInput = document.getElementById("text-input");
 const chipsEl = document.getElementById("chips");
-const clip = document.getElementById("clip");
 
 const IDLE_SUBLINE = "Tap the mic and talk, or pick a starting point below.";
 
