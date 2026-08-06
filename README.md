@@ -18,6 +18,12 @@ uvicorn app.main:app --reload
 
 Open `http://127.0.0.1:8000` in Chrome, tap **Talk**, and speak. (Use `127.0.0.1`, not `localhost` — on machines running Docker Desktop or WSL2, `localhost:8000` can resolve to whatever those already have bound on `::1`/`::`, not this app.) If the mic isn't available (or you see a `network` error from Chrome's speech recognition, common on corporate/proxied networks), the text box underneath hits the same `/chat` endpoint.
 
+## Deploying
+
+Render or Railway: connect the repo, build command `pip install -r requirements.txt`, start command from `Procfile` (`uvicorn app.main:app --host 0.0.0.0 --port $PORT`). Set the same env vars as `.env.example` on the host, using `GOOGLE_SERVICE_ACCOUNT_JSON` (paste the full key file content) instead of `GOOGLE_SERVICE_ACCOUNT_FILE` - most hosts have nowhere to put an actual file.
+
+Note: SQLite storage is ephemeral on free-tier hosting (no persistent disk), so a cold start after idle time resets conversation history and any in-progress booking. Warm the service before presenting.
+
 ## What it does
 
 - Voice in, voice out, with cross-session memory.

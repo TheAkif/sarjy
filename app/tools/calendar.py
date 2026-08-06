@@ -9,6 +9,7 @@ the API actually confirmed it, and a read failure degrades (tell the
 user honestly, offer retry) rather than blocking the flow outright.
 """
 import datetime as dt
+import json
 import logging
 from zoneinfo import ZoneInfo
 
@@ -29,10 +30,20 @@ SLOT_SEARCH_STEP_MINUTES = 30
 SLOT_SEARCH_MAX_STEPS = 12  # up to 6 hours forward
 
 
-def _get_service():
-    credentials = service_account.Credentials.from_service_account_file(
+def _get_credentials():
+    # Deployed hosts rarely offer a place to put an actual key file, so
+    # the full JSON can be pasted directly into an env var instead - that
+    # takes priority if set, with the file path as the local-dev path.
+    if settings.google_service_account_json:
+        info = json.loads(settings.google_service_account_json)
+        return service_account.Credentials.from_service_account_info(info, scopes=SCOPES)
+    return service_account.Credentials.from_service_account_file(
         settings.google_service_account_file, scopes=SCOPES
     )
+
+
+def _get_service():
+    credentials = _get_credentials()
     return build("calendar", "v3", credentials=credentials, cache_discovery=False)
 
 
