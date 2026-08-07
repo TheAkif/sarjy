@@ -19,6 +19,9 @@ class Settings(BaseSettings):
     google_service_account_file: str = ""
     google_service_account_json: str = ""
     google_calendar_id: str = ""
+    # Off only to reproduce the "before" side of the adversarial harness
+    # (scripts/adversarial_harness.py) - never disabled in normal operation.
+    guardrails_enabled: bool = True
 
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 
