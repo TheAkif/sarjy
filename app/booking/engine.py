@@ -50,7 +50,12 @@ async def handle_turn(user_id: str, message: str, general_chat_reply: GeneralCha
         verdict = guardrails.check(message)
         if verdict.blocked:
             logger.warning("Guardrail blocked message (category=%s)", verdict.category)
-            return guardrails.REFUSAL + _pending_reminder(state, slots)
+            reply = (
+                guardrails.NON_ENGLISH_REPLY
+                if verdict.category == "non_english"
+                else guardrails.REFUSAL
+            )
+            return reply + _pending_reminder(state, slots)
 
     # Tell extraction what the previous turn's SLOT_QUESTIONS reply actually
     # asked for - without this, a bare short reply ("Lola jenson") to "What
