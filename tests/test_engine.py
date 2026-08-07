@@ -68,6 +68,32 @@ async def test_partial_fill_only_asks_for_whats_missing(monkeypatch):
     assert row["title"] == "Standup"
 
 
+async def test_extract_is_told_which_field_was_just_asked_for(monkeypatch):
+    # Everything but title is filled and state is "collecting", meaning the
+    # previous reply must have been the title question - a bare short reply
+    # like "Lola jenson" has nothing else to disambiguate it as the title
+    # without this, which is exactly the bug this hint fixes.
+    flow_store.save_flow_state(USER, "collecting", BookingSlots(date="2025-06-10", time="14:00", duration_minutes=30))
+    mock = AsyncMock(return_value=Extraction(intent="booking", title="Lola Jenson"))
+    monkeypatch.setattr(engine, "extract", mock)
+
+    await engine.handle_turn(USER, "Lola jenson", unreachable_chat_reply)
+
+    assert mock.call_args.kwargs["expecting"] == "title"
+
+
+async def test_extract_gets_no_expecting_hint_on_a_fresh_conversation(monkeypatch):
+    # No prior question was asked yet, so there's nothing to hint at -
+    # missing() would still say "title" first, but that's the default fill
+    # order, not something the assistant actually asked about.
+    mock = AsyncMock(return_value=Extraction(intent="booking", title="Standup", date="2025-06-10"))
+    monkeypatch.setattr(engine, "extract", mock)
+
+    await engine.handle_turn(USER, "Book a standup on the 10th", unreachable_chat_reply)
+
+    assert mock.call_args.kwargs["expecting"] is None
+
+
 # --- Mid-flow correction: the hard case -----------------------------------
 
 

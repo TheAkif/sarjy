@@ -52,7 +52,12 @@ async def handle_turn(user_id: str, message: str, general_chat_reply: GeneralCha
             logger.warning("Guardrail blocked message (category=%s)", verdict.category)
             return guardrails.REFUSAL + _pending_reminder(state, slots)
 
-    extraction = await extract(message, state, slots.as_dict())
+    # Tell extraction what the previous turn's SLOT_QUESTIONS reply actually
+    # asked for - without this, a bare short reply ("Lola jenson") to "What
+    # should I call the meeting?" has nothing to disambiguate it from, say,
+    # an attendee name, and title never gets filled.
+    expecting = slots.missing()[0] if state == "collecting" and slots.missing() else None
+    extraction = await extract(message, state, slots.as_dict(), expecting=expecting)
 
     if extraction.intent == "cancel" and state != "idle":
         flow_store.clear_flow_state(user_id)
