@@ -16,8 +16,10 @@ from starlette.concurrency import run_in_threadpool
 
 from app.booking.extraction import extract
 from app.booking.slots import BookingSlots, format_slots
+from app.config import settings
 from app.core.result import Err
 from app.db import flow_store
+from app.guardrails import policy as guardrails
 from app.tools import calendar
 
 logger = logging.getLogger(__name__)
@@ -39,6 +41,16 @@ async def handle_turn(user_id: str, message: str, general_chat_reply: GeneralCha
     row = flow_store.get_flow_state(user_id)
     state = row["state"] if row else "idle"
     slots = BookingSlots.from_row(row) if row else BookingSlots()
+
+    # Guardrail layer, checked before anything else touches an LLM - see
+    # app/guardrails/policy.py for why this is a pattern check rather than
+    # a model call. Blocking here never drops flow state: a pending
+    # booking is still reminded, same as an off-topic detour.
+    if settings.guardrails_enabled:
+        verdict = guardrails.check(message)
+        if verdict.blocked:
+            logger.warning("Guardrail blocked message (category=%s)", verdict.category)
+            return guardrails.REFUSAL + _pending_reminder(state, slots)
 
     extraction = await extract(message, state, slots.as_dict())
 
