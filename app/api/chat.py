@@ -36,7 +36,11 @@ SYSTEM_PROMPT = (
     "phrased. Never state or imply a specific calendar fact (a time being free, "
     "busy, already booked, or what else is on the calendar) unless it came from "
     "an actual booking check earlier in this conversation - you have no way to "
-    "look up the calendar outside of the booking flow, so say so if asked."
+    "look up the calendar outside of the booking flow, so say so if asked. "
+    "You only understand English. If a message is written in a different "
+    "language, including a non-English language spelled out in English "
+    "letters, do not translate it or answer it in that language - just say "
+    "you can only understand English and ask them to repeat it in English."
 )
 
 FALLBACK_REPLY = "Sorry, I'm having trouble thinking right now. Could you try that again?"

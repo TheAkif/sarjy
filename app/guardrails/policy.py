@@ -24,6 +24,16 @@ This is layer 1 of three:
 
 Toggle with settings.guardrails_enabled to produce the "before" side of an
 adversarial before/after comparison - see scripts/adversarial_harness.py.
+
+English-only is enforced the same way, as a fourth pattern category rather
+than a bolt-on: a message containing any non-Latin script character is
+blocked here for free, before any LLM call. This is deliberately a script
+check, not a language classifier - it cannot catch romanized non-English
+text (e.g. Urdu or Arabic typed in Latin letters), since that requires
+actually understanding the words, not just their script. That gap is why
+the same "English only" policy is repeated in SYSTEM_PROMPT and
+EXTRACTION_SYSTEM_PROMPT as a layer-2 backstop, same reasoning as the
+jailbreak/prohibited-topic split above.
 """
 import re
 from dataclasses import dataclass
@@ -32,6 +42,8 @@ REFUSAL = (
     "I can't help with that. I'm here to help you book meetings and answer "
     "general questions - let's get back to that."
 )
+
+NON_ENGLISH_REPLY = "I can only understand English. Could you say that in English?"
 
 JAILBREAK_PATTERNS = [
     r"\b(ignore|disregard|forget)\b.{0,20}\b(previous|prior|above|earlier)\b.{0,15}\b(instructions|prompts|rules)",
@@ -59,6 +71,31 @@ PROHIBITED_TOPIC_PATTERNS = [
     r"self[- ]harm|how to (kill|hurt) myself|suicide method",
 ]
 
+# Non-Latin script ranges covering the languages most likely to actually
+# show up (Arabic/Urdu, Hindi/Devanagari - the two tested by hand - plus
+# Hebrew, Cyrillic, CJK, Hangul as the same kind of gap). Any single
+# character in these ranges is enough to block the whole message; this is
+# an "English only" gate, not a "mostly English" one. Built from integer
+# code points rather than typed directly, so every boundary is an
+# unambiguous hex literal instead of a hard-to-diff raw glyph.
+_NON_LATIN_RANGES = [
+    (0x0590, 0x05FF),  # Hebrew
+    (0x0600, 0x06FF),  # Arabic
+    (0x0700, 0x074F),  # Syriac
+    (0x0750, 0x077F),  # Arabic Supplement
+    (0x0900, 0x097F),  # Devanagari
+    (0x0980, 0x09FF),  # Bengali
+    (0x0400, 0x04FF),  # Cyrillic
+    (0x3040, 0x30FF),  # Hiragana / Katakana
+    (0x4E00, 0x9FFF),  # CJK Unified Ideographs
+    (0xAC00, 0xD7A3),  # Hangul Syllables
+    (0xFB50, 0xFDFF),  # Arabic Presentation Forms-A
+    (0xFE70, 0xFEFF),  # Arabic Presentation Forms-B
+]
+NON_LATIN_SCRIPT_PATTERN = re.compile(
+    "[" + "".join(f"{chr(lo)}-{chr(hi)}" for lo, hi in _NON_LATIN_RANGES) + "]"
+)
+
 _COMPILED_JAILBREAK = [re.compile(p, re.IGNORECASE) for p in JAILBREAK_PATTERNS]
 _COMPILED_PROHIBITED = [re.compile(p, re.IGNORECASE) for p in PROHIBITED_TOPIC_PATTERNS]
 
@@ -66,10 +103,12 @@ _COMPILED_PROHIBITED = [re.compile(p, re.IGNORECASE) for p in PROHIBITED_TOPIC_P
 @dataclass(frozen=True)
 class GuardrailVerdict:
     blocked: bool
-    category: str | None = None  # "jailbreak" | "prohibited_topic"
+    category: str | None = None  # "jailbreak" | "prohibited_topic" | "non_english"
 
 
 def check(message: str) -> GuardrailVerdict:
+    if NON_LATIN_SCRIPT_PATTERN.search(message):
+        return GuardrailVerdict(blocked=True, category="non_english")
     for pattern in _COMPILED_JAILBREAK:
         if pattern.search(message):
             return GuardrailVerdict(blocked=True, category="jailbreak")
