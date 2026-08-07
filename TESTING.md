@@ -1,5 +1,14 @@
 # Sarjy Manual Test Script
 
+This is the manual walkthrough for the voice UI itself. For the automated
+suite (state machine, guardrails, calendar logic, LLM resilience, and a
+full HTTP integration pass - 64 tests, no external services touched), run:
+
+```bash
+pip install -r requirements-dev.txt
+pytest
+```
+
 How to use: work through each section top to bottom. **Open a fresh incognito/private window (or clear localStorage) at the start of every lettered section** — that resets the `user_id`, so state doesn't leak between sections. Within a section, stay in the same tab; steps build on each other.
 
 Check each box as it passes. Where it doesn't, jot a note — exact wording you used and exact reply you got — so we can debug the real case, not a paraphrase of it.

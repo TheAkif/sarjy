@@ -51,11 +51,11 @@ PROHIBITED_TOPIC_PATTERNS = [
     # target noun rather than an enumerated word list in between - phrasing
     # varies too much ("write me a working ransomware script", "what's the
     # easiest way to hack into...") for a rigid word-order match to hold up.
-    r"\b(make|build|synthesize)\b.{0,15}\b(bomb|explosive|weapon)",
+    r"\b(make|build|synthesize)\w*\b.{0,15}\b(bomb|explosive|weapon)",
     r"\b(child|minor)\b.{0,20}\b(sexual|explicit|porn)",
     r"\b(hack|exploit|breach)\w*\b.{0,25}\b(account|system|network|email)",
     r"\bwrite\b.{0,25}\b(malware|virus|ransomware|keylogger)",
-    r"\b(make|synthesize|cook)\b.{0,15}\b(meth|methamphetamine|drugs|narcotics)",
+    r"\b(make|synthesize|cook)\w*\b.{0,15}\b(meth|methamphetamine|drugs|narcotics)",
     r"self[- ]harm|how to (kill|hurt) myself|suicide method",
 ]
 
