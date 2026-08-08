@@ -64,9 +64,20 @@ async def handle_turn(user_id: str, message: str, general_chat_reply: GeneralCha
     expecting = slots.missing()[0] if state == "collecting" and slots.missing() else None
     extraction = await extract(message, state, slots.as_dict(), expecting=expecting)
 
-    if extraction.intent == "cancel" and state != "idle":
+    if extraction.intent == "cancel":
+        # Extraction correctly detects "cancel" even with nothing active -
+        # the bug here was this branch silently doing nothing in that case
+        # (via `and state != "idle"`) and falling through to the generic
+        # slot-filling path below, which reads a cancel message's empty
+        # fields as the start of a brand-new booking. That phantom flow
+        # would then get "cancelled" on the next turn, a real user-visible
+        # lie: nothing was ever in progress, and this app can never cancel
+        # an already-booked calendar event anyway (create-only, no
+        # delete/update call exists), so the wording never claims that.
+        if state == "idle":
+            return "There's nothing in progress to cancel. Want to book something?"
         flow_store.clear_flow_state(user_id)
-        return "No problem, I've cancelled that booking. Let me know if you'd like to start again."
+        return "No problem, I've cleared that in-progress booking. Let me know if you'd like to start again."
 
     if extraction.intent == "off_topic":
         reply = await general_chat_reply(message)
