@@ -200,8 +200,29 @@ async def test_cancel_mid_flow_clears_state(monkeypatch):
 
     reply = await engine.handle_turn(USER, "never mind, cancel that", unreachable_chat_reply)
 
-    assert "cancelled" in reply.lower()
+    # "cleared", not "cancelled" - this app can never cancel an
+    # already-booked calendar event (create-only, no delete/update call
+    # exists), so the wording must not imply a real booking was undone.
+    assert "cleared that in-progress booking" in reply.lower()
     assert flow_store.get_flow_state(USER) is None
+
+
+async def test_cancel_with_nothing_active_does_not_start_a_phantom_booking(monkeypatch):
+    """The actual bug found via manual testing: extraction correctly
+    returns intent="cancel" even from a cold start, but the engine used to
+    only handle "cancel" when state != "idle", so this fell through to the
+    generic slot-filling path, which read the cancel message's empty
+    fields as the start of a brand-new booking ("Let's book that. What
+    should I call the meeting?"). That phantom flow would then get
+    "cancelled" on the very next turn, claiming to undo something that was
+    never real and that the user never asked for.
+    """
+    mock_extract(monkeypatch, Extraction(intent="cancel"))
+
+    reply = await engine.handle_turn(USER, "cancel my booking", unreachable_chat_reply)
+
+    assert reply == "There's nothing in progress to cancel. Want to book something?"
+    assert flow_store.get_flow_state(USER) is None  # no flow was ever started
 
 
 # --- Off-script interrupt-and-recovery -------------------------------------
